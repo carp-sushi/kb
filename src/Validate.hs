@@ -17,6 +17,9 @@ data Error
     | InvalidPosition
     | InvalidPoints
 
+-- Alias for a list of errors
+type Errors = [Error]
+
 -- Validation error text adapter
 errorText :: Error -> T.Text
 errorText NameIsEmpty = "name must be non-empty"
@@ -30,7 +33,7 @@ validateBoard =
     mkEither validateBoard'
 
 -- Internal board validation
-validateBoard' :: Board -> Validation [Error] Board
+validateBoard' :: Board -> Validation Errors Board
 validateBoard' (Board name color position) =
     Board
         <$> validateName name
@@ -45,7 +48,7 @@ validateMilestone =
     mkEither validateMilestone'
 
 -- Internal milestone validation
-validateMilestone' :: Milestone -> Validation [Error] Milestone
+validateMilestone' :: Milestone -> Validation Errors Milestone
 validateMilestone' (Milestone name startDate completeDate) =
     mkMilestone
         <$> validateName name
@@ -58,7 +61,7 @@ validateTask =
     mkEither validateTask'
 
 -- Internal task validation
-validateTask' :: Task -> Validation [Error] Task
+validateTask' :: Task -> Validation Errors Task
 validateTask' (Task boardId name points status) =
     Task
         <$> Success boardId
@@ -69,14 +72,14 @@ validateTask' (Task boardId name points status) =
     validatePoints = check (\p -> p < 1 || p > 8) InvalidPoints
 
 -- Call a validation function and transform the result to an Either type.
-mkEither :: (a -> Validation [Error] b) -> a -> Either [T.Text] b
+mkEither :: (a -> Validation Errors b) -> a -> Either [T.Text] b
 mkEither validate' a =
     case validate' a of
         Success b -> Right b
         Failure errors -> Left $ fmap errorText errors
 
 -- Internal name validation
-validateName :: T.Text -> Validation [Error] T.Text
+validateName :: T.Text -> Validation Errors T.Text
 validateName name
     | T.null t = Failure [NameIsEmpty]
     | T.length t > 500 = Failure [NameTooLong]
@@ -85,7 +88,7 @@ validateName name
     t = T.strip name
 
 -- Validation helper using a failure predicate function.
-check :: (a -> Bool) -> Error -> a -> Validation [Error] a
+check :: (a -> Bool) -> Error -> a -> Validation Errors a
 check isFailure e a =
     if isFailure a
         then Failure [e]
